@@ -40,6 +40,7 @@ Machine-specific and secret-bearing files are **not** tracked:
 ├── agents/                # subagent sources (Markdown + YAML frontmatter)
 ├── codex-agents/          # generated from agents/ — do not edit by hand
 ├── skills/                # reusable skills (one folder with SKILL.md each)
+├── codex-skills/          # skills Claude gets from the Cloudflare plugin; Codex/Vibe only
 ├── codex-config.example.toml  # Codex baseline profiles (tracked)
 ├── codex-config.toml      # live Codex config (git-ignored, seeded from example)
 ├── scripts/
@@ -66,7 +67,15 @@ The scripts create symlinks under `~/.claude/` and `~/.codex/`:
 | `agents/`               | `~/.claude/agents`       | — (uses `codex-agents/`)  |
 | `codex-agents/`         | —                        | `~/.codex/agents`         |
 | `skills/`               | `~/.claude/skills`       | `~/.codex/skills`         |
+| `codex-skills/`         | —                        | `~/.agents/skills/casoon-codex-skills` |
 | `codex-config.toml`     | —                        | `~/.codex/config.toml`    |
+
+`codex-skills/` holds the Cloudflare skills that Claude Code already loads
+from the `cloudflare@cloudflare` plugin. Linking them for Claude as well would
+list each of them twice. Codex has no such plugin and reads them from its
+second user root `~/.agents/skills` (scanned recursively, symlinks followed);
+Vibe gets the folder as an extra `skill_paths` entry. When updating these
+skills from upstream, keep them here, not in `skills/`.
 
 `codex-config.toml` is git-ignored and seeded from `codex-config.example.toml`
 on first install; on a fresh clone the link script creates it automatically.

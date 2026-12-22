@@ -32,5 +32,6 @@ order: 3
 | `agents/` | `link-claude.sh` | yes |
 | `codex-agents/` | `link-codex.sh`, `link-mistral.sh` (as path) | no, generated |
 | `skills/` | `link-claude.sh`, `link-codex.sh`, `link-mistral.sh` (as path) | yes |
+| `codex-skills/` | `link-codex.sh`, `link-mistral.sh` (as path) | yes |
 | `codex-config.toml` | `link-codex.sh` | yes, machine-local |
 | `codex-config.example.toml` | – (seeds `codex-config.toml`) | yes |

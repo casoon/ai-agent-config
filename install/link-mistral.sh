@@ -36,7 +36,7 @@ def inject(text, key, value):
             print(f"  {key} already contains {value!r} — skipped")
             return text
         if inner.strip():
-            replacement = m.group(1) + inner.rstrip() + f',\n  "{value}"\n' + m.group(3)
+            replacement = m.group(1) + inner.rstrip().rstrip(",") + f',\n  "{value}"\n' + m.group(3)
         else:
             replacement = m.group(1) + f'"{value}"' + m.group(3)
         print(f"  added {value!r} to {key}")
@@ -47,6 +47,7 @@ def inject(text, key, value):
     return text
 
 text = inject(text, "skill_paths", skills_path)
+text = inject(text, "skill_paths", str(base / "codex-skills"))
 text = inject(text, "agent_paths", agents_path)
 target.write_text(text)
 PY

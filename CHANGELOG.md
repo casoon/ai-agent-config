@@ -35,13 +35,13 @@ Unreleased, with the date of each export.
 
 ### Changed
 
+- **Layout:** The eleven Cloudflare skills moved from `skills/` to `codex-skills/`. Claude Code
+  already loads them from the `cloudflare@cloudflare` plugin; Codex reads them from
+  `~/.agents/skills/casoon-codex-skills`, Vibe from an extra `skill_paths` entry (2026-12-23).
 - **Skills:** `accessibility-audit`, `agent-config-authoring`, `anti-ai-copy`,
   `astro-architecture`, `content-qa`, `motion-design`, `post-audit` and `skill-authoring`
   synced from the private baseline. `anti-ai-copy` now flags slogan headings and reads i18n
   dictionaries (2026-12-23).
-
-### Changed
-
 - **Pages:** the project site uses the current shared theme (0.30.4).
 - Cloudflare reference docs tightened: flagship, pipelines, r2-data-catalog, r2-sql
   (2026-08-26).
