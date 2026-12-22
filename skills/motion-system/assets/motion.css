@@ -1,0 +1,305 @@
+/* ── Motion-System ──────────────────────────────────────────────
+   Ein Muster für alle Scroll- und Zeiger-Effekte. Die Seite beschreibt
+   nur, *was* sich bewegt (data-Attribute), Zeitpunkt und Kurve kommen
+   von hier. Runtime: Motion.astro.
+
+   Markup-API
+     data-reveal="up|fade|scale|left|right|blur|clip"   blendet einmal ein
+     data-stagger="up|fade|scale|…"                     direkte Kinder nacheinander
+     data-split                                         Überschrift wortweise
+     data-draw                                          SVG-Pfade mit pathLength="1" zeichnen sich
+     data-count                                         Zahl zählt hoch
+     data-play                                          CSS-Loops laufen nur im Sichtfeld
+     data-magnetic, data-spotlight                      Zeiger-Effekte (nur Maus; brauchen
+                                                        zusätzlich data-props-for="pointer-local")
+     data-parallax, data-scrub="clip|scale", .m-stack   an die Scrollposition gekoppelt
+     style="--m-delay: 200ms"                           zusätzliche Verzögerung
+
+   Eingeschaltet pro Seite (Layout-Prop `motion`) über html.m-page —
+   ohne die Klasse sind alle Attribute wirkungslos.
+
+   Zwei Wege fürs Einblenden, dieselben Keyframes:
+     Maus  — html.m-page.m-on (setzt der Head-Snippet in Motion.astro): Keyframe
+             steht pausiert auf 0 %, die Runtime setzt .is-in, dann läuft er
+             einmal ab. Zeitbasiert, kein Zurückspulen beim Hochscrollen.
+     Touch — html.m-page, Keyframe hängt an der View-Timeline des Elements. Läuft auf dem
+             Compositor; Observer-Callbacks, die iOS beim schnellen Scrollen
+             verzögert, spielen keine Rolle — es entstehen keine leeren
+             Flächen. Ohne animation-timeline wird nichts versteckt.
+   prefers-reduced-motion: nichts wird versteckt, nichts bewegt sich.
+
+   Regeln
+     - Nur opacity, translate, scale, filter, clip-path animieren. Die
+       Einzel-Properties (translate/scale) statt transform, damit Hover-
+       Transforms der Komponenten unberührt bleiben.
+     - Ein Element trägt höchstens einen Effekt dieser Datei (reveal ODER
+       parallax ODER scrub) — sie teilen sich `animation`. */
+
+:root {
+  /* Projektfarbe für Spotlight und Strich hier eintragen */
+  --m-accent: currentColor;
+  --m-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --m-dur: 900ms;
+  --m-dur-draw: 1100ms;
+  --m-dist: 28px;
+  --m-stagger: 80ms;
+  --m-word-stagger: 45ms;
+}
+
+/* ── Keyframes: nur der Startzustand, das Ziel ist der normale Stil ── */
+@keyframes m-up {
+  from {
+    opacity: 0;
+    translate: 0 var(--m-dist);
+  }
+}
+@keyframes m-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes m-scale {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes m-left {
+  from {
+    opacity: 0;
+    translate: calc(var(--m-dist) * -1) 0;
+  }
+}
+@keyframes m-right {
+  from {
+    opacity: 0;
+    translate: var(--m-dist) 0;
+  }
+}
+@keyframes m-blur {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+  }
+}
+@keyframes m-clip {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes m-word {
+  from {
+    opacity: 0;
+    translate: 0 0.45em;
+  }
+}
+@keyframes m-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* ── Varianten ──────────────────────────────────────────────── */
+:is([data-reveal], [data-stagger] > :not(canvas, script, style)) {
+  --m-kf: m-up;
+}
+:is([data-reveal="fade"], [data-stagger="fade"] > :not(canvas, script, style)) {
+  --m-kf: m-fade;
+}
+:is([data-reveal="scale"], [data-stagger="scale"] > :not(canvas, script, style)) {
+  --m-kf: m-scale;
+}
+:is([data-reveal="left"], [data-stagger="left"] > :not(canvas, script, style)) {
+  --m-kf: m-left;
+}
+:is([data-reveal="right"], [data-stagger="right"] > :not(canvas, script, style)) {
+  --m-kf: m-right;
+}
+:is([data-reveal="blur"], [data-stagger="blur"] > :not(canvas, script, style)) {
+  --m-kf: m-blur;
+}
+:is([data-reveal="clip"], [data-stagger="clip"] > :not(canvas, script, style)) {
+  --m-kf: m-clip;
+}
+.m-w {
+  --m-kf: m-word;
+  --m-stagger: var(--m-word-stagger);
+}
+[data-draw] [pathLength] {
+  --m-kf: m-draw;
+  stroke-dasharray: 1;
+}
+
+/* ── Maus: einmal auslösen, zeitbasiert ─────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  html.m-page.m-on .m-w {
+    display: inline-block;
+  }
+
+  html.m-page.m-on
+    :is(
+      [data-reveal],
+      [data-stagger] > :not(canvas, script, style),
+      .m-w,
+      [data-draw] [pathLength]
+    ) {
+    animation: var(--m-kf) var(--m-dur) var(--m-ease-out) both;
+    animation-delay: calc(var(--m-delay, 0ms) + var(--m-i, 0) * var(--m-stagger));
+    animation-play-state: paused;
+  }
+  html.m-page.m-on [data-draw] [pathLength] {
+    animation-duration: var(--m-dur-draw);
+    animation-timing-function: var(--m-ease-in-out);
+  }
+  html.m-page.m-on
+    :is(
+      [data-reveal].is-in,
+      [data-stagger].is-in > :not(canvas, script, style),
+      [data-split].is-in .m-w,
+      [data-draw].is-in [pathLength]
+    ) {
+    animation-play-state: running;
+  }
+}
+
+/* ── Touch: an die Scroll-Timeline gebunden ─────────────────── */
+@media (prefers-reduced-motion: no-preference) and (not ((hover: hover) and (pointer: fine))) {
+  @supports (animation-timeline: view()) {
+    html.m-page
+      :is(
+        [data-reveal],
+        [data-stagger] > :not(canvas, script, style),
+        .m-w,
+        [data-draw] [pathLength]
+      ) {
+      animation: var(--m-kf) linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--m-i, 0) * 3%) entry calc(70% + var(--m-i, 0) * 3%);
+    }
+  }
+}
+
+/* ── Loops nur im Sichtfeld (Runtime setzt .is-playing) ─────── */
+@media (scripting: enabled) {
+  html.m-page [data-play]:not(.is-playing) * {
+    /* biome-ignore lint/complexity/noImportantStyles: die Loops stehen als `animation`-Shorthand in den Komponenten und setzen den Play-State sonst zurück */
+    animation-play-state: paused !important;
+  }
+}
+
+/* ── Zeiger (nur Maus) ──────────────────────────────────────
+   Pointer-Position kommt von prop-for-that (data-props-for="pointer-local"):
+   --live-local-pointer-x/y-ratio (0–1 im Element), -inside (1/0).
+   Magnetisch: das Element folgt dem Zeiger um --m-pull seiner eigenen Größe. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.m-page [data-magnetic] {
+    --m-in: var(--live-local-pointer-inside, 0);
+    translate: calc(
+        (var(--live-local-pointer-x-ratio, 0.5) - 0.5) *
+        var(--m-in) *
+        var(--m-pull, 16%)
+      )
+      calc((var(--live-local-pointer-y-ratio, 0.5) - 0.5) * var(--m-in) * var(--m-pull, 16%) * 2);
+    transition: translate 450ms var(--m-ease-out);
+  }
+
+  html.m-page [data-spotlight] {
+    position: relative;
+  }
+  html.m-page [data-spotlight]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(
+      18rem circle at calc(var(--live-local-pointer-x-ratio, 0.5) * 100%)
+        calc(var(--live-local-pointer-y-ratio, 0.5) * 100%),
+      color-mix(in srgb, var(--m-spot, var(--m-accent)) 14%, transparent),
+      transparent 70%
+    );
+    opacity: 0;
+    transition: opacity 400ms var(--m-ease-out);
+  }
+  html.m-page [data-spotlight]:hover::after {
+    opacity: 1;
+  }
+}
+
+/* ── Scroll-gekoppelt (nur CSS, alle Geräte mit Support) ────── */
+@keyframes m-parallax {
+  from {
+    translate: 0 calc(var(--m-speed, 0.2) * 120px);
+  }
+  to {
+    translate: 0 calc(var(--m-speed, 0.2) * -120px);
+  }
+}
+@keyframes m-scrub-clip {
+  from {
+    clip-path: inset(10% 8% round 2rem);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+@keyframes m-scrub-scale {
+  from {
+    scale: 0.92;
+    opacity: 0.6;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+/* Kartenstapel: jede Karte klebt etwas tiefer als die vorige; sobald die
+   nächste über sie schiebt, tritt sie zurück. --m-i / --m-n setzt das Markup. */
+@keyframes m-stack-recede {
+  to {
+    scale: calc(1 - (var(--m-n) - var(--m-i)) * 0.035);
+    filter: brightness(0.94);
+  }
+}
+/* Nur ab 1024 px: darunter sind Karten oft höher als der Viewport, dann
+   verdeckt die nächste Karte Text, der noch gar nicht gelesen ist. */
+@media (min-width: 1024px) {
+  html.m-page .m-stack > * {
+    position: sticky;
+    top: calc(var(--m-stack-top, 7rem) + var(--m-i, 0) * 1.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html.m-page [data-parallax] {
+      animation: m-parallax linear both;
+      animation-timeline: view();
+    }
+    html.m-page [data-scrub="clip"] {
+      animation: m-scrub-clip linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    html.m-page [data-scrub="scale"] {
+      animation: m-scrub-scale linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    html.m-page .m-stack {
+      view-timeline: --m-stack;
+    }
+    html.m-page .m-stack > * > :first-child {
+      animation: m-stack-recede linear both;
+      animation-timeline: --m-stack;
+      animation-range: exit-crossing calc(var(--m-i) / var(--m-n) * 100%) exit-crossing
+        calc((var(--m-i) + 1) / var(--m-n) * 100%);
+      transform-origin: 50% 0;
+    }
+  }
+}

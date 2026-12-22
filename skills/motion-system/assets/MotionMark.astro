@@ -1,0 +1,42 @@
+---
+/**
+ * MotionMark — Wort oder Wortgruppe mit handgezeichneter Unterstreichung,
+ * die sich beim Einblenden zeichnet (Motion-System: data-draw).
+ *
+ * Innerhalb einer data-split-Überschrift `delay` so wählen, dass der Strich
+ * nach dem letzten Wort beginnt (Faustregel: Wortzahl × 45 ms + 300 ms).
+ * Ohne Motion steht der Strich einfach da.
+ */
+interface Props {
+  /** Verzögerung des Strichs in ms. */
+  delay?: number;
+}
+const { delay = 400 } = Astro.props;
+---
+
+<span class="m-mark" data-draw style={`--m-delay: ${delay}ms`}>
+  <slot />
+  <svg class="m-mark-line" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true">
+    <path pathLength="1" d="M3 9.5C42 4 88 3.5 128 6.5c24 1.8 46 2.6 69-1.5" />
+  </svg>
+</span>
+
+<style>
+  .m-mark {
+    position: relative;
+    white-space: nowrap;
+  }
+  .m-mark-line {
+    position: absolute;
+    left: -0.04em;
+    right: -0.04em;
+    bottom: -0.12em;
+    width: calc(100% + 0.08em);
+    height: 0.22em;
+    overflow: visible;
+    fill: none;
+    stroke: var(--m-accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+</style>

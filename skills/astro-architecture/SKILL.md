@@ -1,6 +1,6 @@
 ---
 name: astro-architecture
-description: Astro v6 architecture — rendering modes (SSG/SSR/hybrid), routing, Content Collections Loader API, Zod v4 schemas, hydration directives, API routes, and Node 22+ setup. Use when creating or modifying .astro pages and layouts, configuring astro.config.mjs, setting up or querying content collections, choosing rendering strategy, or hitting v5→v6 migration errors (`entry.slug`, `entry.render()`, `getEntryBySlug`, `src/content/config.ts` all changed in v6). Load this skill before touching any .astro file or astro config.
+description: Astro v6 architecture — rendering modes (SSG/SSR/hybrid), routing, Content Collections Loader API, Zod v4 schemas, hydration directives, API routes, and Node 22+ setup. Use when creating or modifying .astro pages and layouts, configuring astro.config.mjs, setting up or querying content collections, choosing rendering strategy, or hitting v5→v6 migration errors (`entry.slug`, `entry.render()`, `getEntryBySlug`, `src/content/config.ts` all changed in v6). Also use when the Cloudflare/workerd dev server reloads on first render or a page with a Svelte island returns 500 with `Cannot read properties of null (reading 'function')` — that is an unresolvable `vite.ssr.optimizeDeps.include` entry. Load this skill before touching any .astro file or astro config.
 ---
 
 # Astro architecture
@@ -165,6 +165,42 @@ export default defineConfig({
 });
 ```
 
+### SSR dep pre-bundling on Cloudflare/workerd dev
+
+A cold `node_modules/.vite/deps_ssr` makes Vite discover SSR deps during the first
+render and fire a "program reload" that kills the workerd runner mid-chunk. Pin the
+deps into the pre-request optimization pass instead:
+
+```javascript
+vite: {
+  ssr: {
+    // Astro does NOT read environments.ssr.optimizeDeps — it must live here.
+    optimizeDeps: {
+      noDiscovery: true,
+      include: [
+        '@astrojs/svelte/server.js',
+        'astro/logger/console',
+        '@my/shared > zod',          // dep of the shared workspace package
+        '@my/shared > tailwind-merge',
+      ],
+    },
+  },
+}
+```
+
+**Every entry must resolve *from the app that declares it*.** Under pnpm, a dependency
+of the shared workspace package only exists in `shared/node_modules`, so a bare name
+resolves to nothing from `apps/*` and Vite drops the entry **silently** — no warning.
+It is then discovered on first render, which triggers `optimized dependencies changed.
+reloading`. That reload bumps Vite's `?v=` hash mid-graph, leaving two instances of
+`svelte/internal/server`: the Renderer writes `ssr_context` into one, `push_element`
+reads it from the other and finds null — every page with a Svelte island returns 500
+on the first request, with `Cannot read properties of null (reading 'function')`.
+
+Use Vite's `parent > child` syntax for those, and a bare name only for the app's own
+dependencies. To verify, check that `deps_ssr/_metadata.json` holds as many entries as
+the include list after a cold start.
+
 ## Node requirement
 
 Astro v6 requires Node >= 22.12.0. Older versions are not supported.
@@ -240,3 +276,4 @@ When `fallbackType: 'rewrite'` is set, integrations can read fallback routes via
 - Is the component boundary clear (server-rendered vs island)?
 - Are SEO basics covered — title, description, canonical, OG?
 - Is the rendering mode of the page explicit (static vs on-demand)?
+- Does every `ssr.optimizeDeps.include` entry resolve from the app that declares it?
