@@ -36,4 +36,10 @@ link "$BASE/codex-config.toml" "$TARGET/config.toml"
 link "$BASE/codex-agents"      "$TARGET/agents"
 link "$BASE/skills"            "$TARGET/skills"
 
+# Skills that Claude Code gets from the Cloudflare plugin instead. Codex has no
+# such plugin, so it reads them from its second user root, ~/.agents/skills
+# (scanned recursively, directory symlinks followed).
+mkdir -p "$HOME/.agents/skills"
+link "$BASE/codex-skills"      "$HOME/.agents/skills/casoon-codex-skills"
+
 echo "Codex config linked from $BASE"

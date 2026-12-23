@@ -15,6 +15,7 @@ tree onto them:
 | `agents/` | `~/.claude/agents` | – (uses `codex-agents/`) |
 | `codex-agents/` | – | `~/.codex/agents` |
 | `skills/` | `~/.claude/skills` | `~/.codex/skills` |
+| `codex-skills/` | — (Claude Code loads these from the Cloudflare plugin) | `~/.agents/skills/casoon-codex-skills` |
 | `codex-config.toml` | – | `~/.codex/config.toml` |
 
 Only these paths are linked. Everything else in the repository, including this site's `site/`

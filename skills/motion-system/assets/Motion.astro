@@ -1,0 +1,179 @@
+---
+/**
+ * Motion — Runtime zum Motion-System (styles/motion.css).
+ *
+ * Zwei Einbauorte, beide im Layout, nur wenn die Seite `motion` setzt:
+ *   <Motion head />  im <head>: setzt html.m-page (Seite nutzt das System)
+ *                    und auf Maus-Geräten html.m-on — vor dem ersten Paint,
+ *                    damit Reveal-Elemente nicht sichtbar aufblitzen. Kommt die
+ *                    Runtime nicht (JS-Fehler), nimmt der Snippet m-on nach
+ *                    3 s wieder weg — Inhalt bleibt nie versteckt.
+ *   <Motion />       am Ende von <body>: ein IntersectionObserver für Reveals
+ *                    und Zähler, einer für Loops, Wort-Split. Keine Library.
+ *
+ * Zeiger-Effekte (data-magnetic, data-spotlight) brauchen keine Runtime:
+ * sie lesen die Pointer-Variablen von prop-for-that (pointer-local).
+ *
+ * Inline + data-astro-rerun, damit es nach jedem ClientRouter-Wechsel neu
+ * aufsetzt; window.__motionCleanup räumt die vorige Seite ab.
+ */
+interface Props {
+  head?: boolean;
+}
+const { head = false } = Astro.props;
+---
+
+{head ? (
+  <script is:inline>
+    (function () {
+      var h = document.documentElement;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      h.classList.add('m-page');
+      if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      h.classList.add('m-on');
+      setTimeout(function () {
+        if (!h.dataset.motion) h.classList.remove('m-on');
+      }, 3000);
+    })();
+  </script>
+) : (
+  <script is:inline data-astro-rerun>
+    (function () {
+      var w = window, d = document, h = d.documentElement;
+      if (typeof w.__motionCleanup === 'function') w.__motionCleanup();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        h.classList.remove('m-page', 'm-on');
+        return;
+      }
+      var fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+      h.classList.add('m-page');
+      h.classList.toggle('m-on', fine);
+      h.dataset.motion = 'live';
+
+      var offs = [];
+      function on(t, type, fn, o) {
+        t.addEventListener(type, fn, o);
+        offs.push(function () { t.removeEventListener(type, fn, o); });
+      }
+      function all(sel) { return Array.prototype.slice.call(d.querySelectorAll(sel)); }
+
+      /* Stagger: Index der direkten Kinder als --m-i */
+      all('[data-stagger]').forEach(function (p) {
+        var i = 0;
+        Array.prototype.forEach.call(p.children, function (c) {
+          if (/^(CANVAS|SCRIPT|STYLE)$/.test(c.tagName)) return;
+          if (!c.style.getPropertyValue('--m-i')) c.style.setProperty('--m-i', i);
+          i++;
+        });
+      });
+
+      /* Split: Wörter in .m-w, Leerzeichen bleiben echte Textknoten —
+         Screenreader lesen den Satz unverändert, Silbentrennung zwischen
+         den Wörtern bleibt erhalten. */
+      all('[data-split]:not([data-split-done])').forEach(function (el) {
+        var walker = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], n, i = 0;
+        while ((n = walker.nextNode())) {
+          if (!n.parentNode.closest('svg')) nodes.push(n);
+        }
+        nodes.forEach(function (node) {
+          /* Verlaufstext (background-clip: text) wird nicht zerlegt: eigene
+             Inline-Blocks darin verlieren den Verlauf und werden unsichtbar.
+             Der Span läuft als Ganzes, wie ein Wort. */
+          var clip = node.parentNode, cs;
+          while (clip !== el && (cs = getComputedStyle(clip)).backgroundClip !== 'text' && cs.webkitBackgroundClip !== 'text') {
+            clip = clip.parentNode;
+          }
+          if (clip !== el) {
+            if (!clip.classList.contains('m-w')) {
+              clip.classList.add('m-w');
+              clip.style.setProperty('--m-i', i++);
+            }
+            return;
+          }
+          var frag = d.createDocumentFragment();
+          node.nodeValue.split(/(\s+)/).forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) return frag.appendChild(d.createTextNode(part));
+            var s = d.createElement('span');
+            s.className = 'm-w';
+            s.style.setProperty('--m-i', i++);
+            s.textContent = part;
+            frag.appendChild(s);
+          });
+          node.parentNode.replaceChild(frag, node);
+        });
+        el.setAttribute('data-split-done', '');
+      });
+
+      /* Zähler: serverseitig steht der Endwert, die Runtime zählt hoch */
+      var rafs = [];
+      function count(el) {
+        var to = parseFloat(el.dataset.count), t0 = 0;
+        function step(t) {
+          t0 = t0 || t;
+          var p = Math.min((t - t0) / 1600, 1);
+          el.textContent = p < 1 ? Math.round(to * (1 - Math.pow(2, -10 * p))) : to;
+          if (p < 1) rafs.push(requestAnimationFrame(step));
+        }
+        rafs.push(requestAnimationFrame(step));
+      }
+      all('[data-count]').forEach(function (el) { el.textContent = '0'; });
+
+      /* Einmal-Observer: Reveals (nur Maus) und Zähler (alle Geräte).
+         Der riesige obere Rand lässt alles oberhalb des Viewports als
+         „gesehen" zählen — sonst bliebe eine Section, über die ein Anker-
+         Sprung oder Reload hinwegspringt, versteckt: der Observer meldet
+         nur Wechsel, und für sie gibt es keinen. */
+      var once = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('is-in');
+          once.unobserve(e.target);
+          if (e.target.hasAttribute('data-count')) count(e.target);
+        });
+      }, { rootMargin: '100000px 0px -12% 0px' });
+
+      /* Erst beobachten, wenn die Schriften stehen — sonst startet der
+         Wort-Reveal mit der Fallback-Schrift und springt beim Tausch. */
+      var started = false;
+      function start() {
+        if (started) return;
+        started = true;
+        var sel = fine ? '[data-reveal], [data-stagger], [data-split], [data-draw], [data-count]' : '[data-count]';
+        all(sel).forEach(function (el) { once.observe(el); });
+      }
+      if (d.fonts) d.fonts.ready.then(start);
+      var fontTimer = setTimeout(start, 800);
+
+      /* Loops: laufen nur im Sichtfeld (+200 px Vorlauf) und bei sichtbarem Tab */
+      var plays = all('[data-play]');
+      var play = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { e.target.classList.toggle('is-playing', e.isIntersecting); });
+      }, { rootMargin: '200px 0px' });
+      plays.forEach(function (el) { play.observe(el); });
+      function syncPlays() {
+        plays.forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          el.classList.toggle('is-playing', !d.hidden && r.bottom > -200 && r.top < innerHeight + 200);
+        });
+      }
+      if (plays.length) {
+        on(d, 'visibilitychange', syncPlays);
+        /* Schnelles Scrollen fasst Observer-Zustände zusammen; danach einmal abgleichen */
+        on(w, 'scrollend', syncPlays, { passive: true });
+      }
+
+      w.__motionCleanup = function () {
+        once.disconnect();
+        play.disconnect();
+        clearTimeout(fontTimer);
+        rafs.forEach(cancelAnimationFrame);
+        offs.forEach(function (off) { off(); });
+        w.__motionCleanup = null;
+      };
+      /* Wechselt der ClientRouter auf eine Seite ohne Motion, läuft dort
+         keine Runtime, die aufräumen könnte — also hier vor dem Tausch. */
+      on(d, 'astro:before-swap', w.__motionCleanup);
+    })();
+  </script>
+)}

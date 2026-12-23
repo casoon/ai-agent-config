@@ -34,6 +34,6 @@ cargo install nosecrets-cli
 
 ## Known false positives
 
-Some Cloudflare reference files in `skills/cloudflare/references/` contain placeholder
+Some Cloudflare reference files in `codex-skills/cloudflare/references/` contain placeholder
 connection strings. They are listed with their finding IDs in `.nosecretsignore`, so the scan
 passes without disabling it.

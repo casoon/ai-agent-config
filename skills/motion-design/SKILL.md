@@ -286,6 +286,8 @@ Stagger the headline, paragraph, and CTA with CSS custom property delays. No Jav
 
 ## Scroll animation patterns
 
+> For a whole page (reveals, staggered lists, word split, scrub, stacking cards, pointer effects) use the ready-made **`motion-system`** skill instead of hand-rolling per-section observers. The patterns below are the building blocks it is made of.
+
 ### Option A — Scroll-driven animations (CSS only, modern browsers)
 
 No JavaScript, no IntersectionObserver. Uses `animation-timeline: view()`.

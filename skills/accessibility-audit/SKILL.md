@@ -26,7 +26,8 @@ Accessibility is baseline, not a feature. Every pattern must be usable without a
 ### Links
 
 - Links distinguishable by underline, not color alone.
-- External links with `target="_blank"` need `rel="noopener noreferrer"` and a screen reader hint (`<span class="sr-only">(opens in new tab)</span>`).
+- External links with `target="_blank"` need `rel="noopener"` and a screen reader hint (`<span class="sr-only">(opens in new tab)</span>`).
+- Add `noreferrer` on links to third-party sites. Links to your own sites may use `rel="noopener"` alone, so the referrer still reaches them.
 - Icon-only links need `aria-label`; the icon inside gets `aria-hidden="true"`.
 - Never use `<a>` without `href` for actions — use `<button type="button">`.
 
@@ -196,7 +197,7 @@ Tailwind's `list-none` strips list semantics in Safari — add `role="list"` whe
 - No color-only signals.
 - Touch targets ≥ 44×44 px.
 - Animations respect reduced motion.
-- External links: `rel="noopener noreferrer"`.
+- External links: `rel="noopener"`.
 - Tables: `<caption>` and `<th scope>`.
 
 ## Testing

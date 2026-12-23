@@ -9,6 +9,14 @@ Unreleased, with the date of each export.
 
 ### Added
 
+- 17 generic skills from the private baseline: `bildsprache`, `casoon-pages`, `ci-budget`,
+  `cli-benchmark`, `csp-standard`, `keep-a-changelog`, `lean-web-effects`, `living-docs`,
+  `motion-system`, `plan-verzeichnis`, `release-integrity`, `rust-optimization`,
+  `site-scraper-screenshots`, `terminal-demo-gif`, `topic-comment-flow`, `web-asset-generator`,
+  `website-image-audit` (2026-12-23).
+- `supply-chain-risk-auditor`: independently written skill with a collector script for pnpm and
+  Cargo projects (publisher changes, dropped trust, install scripts, pnpm 11 safeguards)
+  (2026-12-23).
 - Project website and documentation under `site/` and `docs/`, published to GitHub Pages.
 - `.nosecretsignore` with the reviewed placeholder findings in the Cloudflare reference docs;
   the pre-commit secret scan now runs on every commit (2026-08-26).
@@ -30,6 +38,13 @@ Unreleased, with the date of each export.
 
 ### Changed
 
+- **Layout:** The eleven Cloudflare skills moved from `skills/` to `codex-skills/`. Claude Code
+  already loads them from the `cloudflare@cloudflare` plugin; Codex reads them from
+  `~/.agents/skills/casoon-codex-skills`, Vibe from an extra `skill_paths` entry (2026-12-23).
+- **Skills:** `accessibility-audit`, `agent-config-authoring`, `anti-ai-copy`,
+  `astro-architecture`, `content-qa`, `motion-design`, `post-audit` and `skill-authoring`
+  synced from the private baseline. `anti-ai-copy` now flags slogan headings and reads i18n
+  dictionaries (2026-12-23).
 - **Pages:** the project site uses the current shared theme (0.30.4).
 - Cloudflare reference docs tightened: flagship, pipelines, r2-data-catalog, r2-sql
   (2026-08-26).
