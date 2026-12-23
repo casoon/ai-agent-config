@@ -46,7 +46,7 @@ Anzahl Pakete (`dependency_audit.py`), Clean-Build-Zeit und Binary-Größe
 
 ## Entscheidung
 Ungenutzte Crate entfernen, Std-Ersatz, Feature-Reduktion ohne Verhaltensänderung: Klasse A.
-Crate-Austausch (andere Implementierung): Klasse B. Sicherheitsbewertung neuer Crates:
+Crate-Austausch (andere Implementierung): Klasse B. Veröffentlichungsweg und Advisories neuer Crates:
 Skill supply-chain-risk-auditor.
 
 ## Tests

@@ -14,6 +14,9 @@ Unreleased, with the date of each export.
   `motion-system`, `plan-verzeichnis`, `release-integrity`, `rust-optimization`,
   `site-scraper-screenshots`, `terminal-demo-gif`, `topic-comment-flow`, `web-asset-generator`,
   `website-image-audit` (2026-12-23).
+- `supply-chain-risk-auditor`: independently written skill with a collector script for pnpm and
+  Cargo projects (publisher changes, dropped trust, install scripts, pnpm 11 safeguards)
+  (2026-12-23).
 - Project website and documentation under `site/` and `docs/`, published to GitHub Pages.
 - `.nosecretsignore` with the reviewed placeholder findings in the Cloudflare reference docs;
   the pre-commit secret scan now runs on every commit (2026-08-26).
